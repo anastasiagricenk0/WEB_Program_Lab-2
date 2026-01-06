@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventPro - Агенція Незабутніх Подій</title>
+    <!-- Підключення Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Налаштування шрифтів */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap');
+
+        /* Загальні стилі та кольорова схема */
+        :root {
+            --color-primary: #8B5CF6; /* Violet */
+            --color-secondary: #ECF0F1; /* Light Grey */
+            --color-accent: #FBBF24; /* Amber/Gold */
+            --color-dark: #1F2937; /* Dark Grey */
+            --color-text: #374151; /* Text Grey */
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--color-text);
+            background-color: var(--color-secondary);
+        }
+
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--color-dark);
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #7C3AED;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Стили для каруселі */
+        .carousel-item {
+            scroll-snap-align: start;
+            flex-shrink: 0;
+            width: 100%;
+        }
+        .carousel-container {
+            scroll-snap-type: x mandatory;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Стилі для календаря */
+        .calendar-day.weekend {
+            color: #EF4444; /* Red for weekends */
+            background-color: #FEF2F2;
+        }
+        .calendar-day.booked {
+            background-color: #FEE2E2; /* Light red for booked */
+            color: #B91C1C;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .calendar-day.selected {
+            background-color: var(--color-primary) !important;
+            color: white !important;
+            font-weight: bold;
+            border: 2px solid var(--color-accent);
+        }
+        .calendar-day:not(.booked):not(.disabled):hover {
+            background-color: #EDE9FE;
+            cursor: pointer;
+        }
+        .hidden-step { display: none; }
+        .is-invalid { border-color: #EF4444 !important; }
+        .error-message { color: #EF4444; font-size: 0.875rem; margin-top: 0.25rem; }
+
+        /* Стили для модального вікна (lightbox) */
+        #lightbox-modal {
+            background-color: rgba(0, 0, 0, 0.85);
+            transition: opacity 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body onload="initApp()">
+
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-bold text-violet-700">EventPro</h1>
+            <nav class="hidden md:block">
+                <a href="#portfolio" class="px-4 py-2 hover:text-violet-700 font-semibold">Портфоліо</a>
+                <a href="#calculator" class="px-4 py-2 hover:text-violet-700 font-semibold">Калькулятор</a>
+                <a href="#form" class="px-4 py-2 hover:text-violet-700 font-semibold">Заявка</a>
+                <a href="#reviews" class="px-4 py-2 hover:text-violet-700 font-semibold">Відгуки</a>
+            </nav>
+            <button class="md:hidden p-2 rounded-lg text-violet-700 hover:bg-violet-100"><i data-lucide="menu"></i></button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="bg-violet-700 text-white py-20 lg:py-32">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-5xl lg:text-7xl font-bold mb-4 font-serif">Ваш Івент. Наша Майстерність.</h2>
+            <p class="text-xl lg:text-2xl mb-8">Створюємо незабутні весілля, корпоративи та свята.</p>
+            <a href="#form" class="inline-block btn-primary text-white font-bold py-3 px-8 rounded-full shadow-xl">
+                Замовити консультацію
+            </a>
+        </div>
+    </section>
+
+    <!-- Портфоліо подій -->
+    <section id="portfolio" class="py-16 lg:py-24">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-serif font-bold text-center mb-10">Наші Найкращі Події</h2>
+            
+            <!-- Фільтрація -->
+            <div class="flex justify-center space-x-4 mb-10 flex-wrap">
+                <button onclick="filterPortfolio('all')" class="filter-btn bg-white border border-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-violet-100 transition duration-200" data-type="all">Усі</button>
+                <button onclick="filterPortfolio('wedding')" class="filter-btn bg-white border border-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-violet-100 transition duration-200" data-type="wedding">Весілля</button>
+                <button onclick="filterPortfolio('corporate')" class="filter-btn bg-white border border-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-violet-100 transition duration-200" data-type="corporate">Корпоративи</button>
+                <button onclick="filterPortfolio('birthday')" class="filter-btn bg-white border border-gray-300 px-6 py-2 rounded-full font-semibold hover:bg-violet-100 transition duration-200" data-type="birthday">Дні Народження</button>
+            </div>
+
+            <!-- Галерея Портфоліо -->
+            <div id="portfolio-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Картки подій будуть додані тут JavaScript'ом -->
+            </div>
+            
+            <div id="portfolio-loader" class="text-center mt-8 hidden">
+                <i data-lucide="loader" class="w-8 h-8 animate-spin text-violet-700 mx-auto"></i>
+                <p class="mt-2 text-sm">Завантаження портфоліо...</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Модальне вікно (Lightbox) -->
+    <div id="lightbox-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl max-w-5xl w-full p-6 relative transform transition-transform duration-300 scale-95">
+            <button onclick="closeLightbox()" class="absolute top-4 right-4 p-2 rounded-full bg-white/50 hover:bg-white transition duration-200"><i data-lucide="x" class="w-6 h-6 text-gray-800"></i></button>
+            <h3 id="lightbox-title" class="text-3xl font-serif font-bold mb-4 text-violet-700"></h3>
+            <p id="lightbox-date-guests" class="text-gray-600 mb-4"></p>
+            
+            <div id="lightbox-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[80vh] overflow-y-auto">
+                <!-- Зображення галереї будуть додані тут -->
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Калькулятор вартості -->
+    <section id="calculator" class="py-16 lg:py-24 bg-white">
+        <div class="container mx-auto px-4 max-w-3xl">
+            <h2 class="text-4xl font-serif font-bold text-center mb-10">Калькулятор Вашої Події</h2>
+            
+            <div class="p-8 border border-violet-200 rounded-xl shadow-lg">
+                <form id="calculator-form">
+                    
+                    <!-- 1. Вибір типу події -->
+                    <div class="mb-6">
+                        <label for="event-type" class="block text-lg font-semibold mb-2">Тип події:</label>
+                        <select id="event-type" onchange="calculatePrice()" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500 transition duration-200">
+                            <option value="">Оберіть тип події</option>
+                            <!-- Опції будуть додані JavaScript'ом -->
+                        </select>
+                    </div>
+                    
+                    <!-- 2. Слайдер кількості гостей -->
+                    <div class="mb-6">
+                        <label for="guest-count" class="block text-lg font-semibold mb-2">Кількість гостей: <span id="guest-value" class="text-violet-700 font-bold">50</span></label>
+                        <input type="range" id="guest-count" min="10" max="300" value="50" step="10" oninput="document.getElementById('guest-value').innerText = this.value; calculatePrice()" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs mt-1 text-gray-500"><span>10</span><span>300+</span></div>
+                    </div>
+
+                    <!-- 3. Вибір додаткових послуг -->
+                    <div class="mb-8">
+                        <p class="text-lg font-semibold mb-3">Додаткові послуги:</p>
+                        <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Чекбокси будуть додані JavaScript'ом -->
+                        </div>
+                    </div>
+                    
+                    <!-- Результат розрахунку -->
+                    <div class="p-4 bg-violet-100 rounded-lg mt-8 flex justify-between items-center">
+                        <p class="text-xl font-semibold">Загальна вартість (від):</p>
+                        <p id="total-price" class="text-3xl font-serif font-bold text-violet-700">0 грн</p>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Календар подій -->
+    <section id="calendar" class="py-16 lg:py-24">
+        <div class="container mx-auto px-4 max-w-3xl">
+            <h2 class="text-4xl font-serif font-bold text-center mb-10">Перевірка Доступності Дат</h2>
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                
+                <!-- Навігація Календаря -->
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="prevMonth()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="chevron-left" class="w-6 h-6 text-violet-700"></i></button>
+                    <h3 id="current-month" class="text-2xl font-serif font-bold text-violet-700"></h3>
+                    <button onclick="nextMonth()" class="p-2 rounded-full hover:bg-gray-100"><i data-lucide="chevron-right" class="w-6 h-6 text-violet-700"></i></button>
+                </div>
+                
+                <!-- Сітка Календаря -->
+                <div class="grid grid-cols-7 text-center font-bold mb-2 text-sm text-gray-500">
+                    <span>Нд</span><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span>
+                </div>
+                <div id="calendar-grid" class="grid grid-cols-7 text-center gap-1">
+                    <!-- Дні календаря будуть додані JavaScript'ом -->
+                </div>
+                
+                <p class="mt-6 text-sm text-gray-600 border-t pt-4">
+                    <span class="inline-block w-3 h-3 bg-violet-700 rounded-full mr-2"></span> Вільні дати (натисніть для вибору).
+                    <span class="inline-block w-3 h-3 bg-red-200 rounded-full ml-4 mr-2"></span> Заброньовані дати.
+                </p>
+                <p id="selected-date-display" class="mt-2 text-lg font-bold text-green-600 hidden">
+                    Вибрана дата: <span id="selected-date-value"></span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Багатокрокова форма заявки -->
+    <section id="form" class="py-16 lg:py-24 bg-violet-50">
+        <div class="container mx-auto px-4 max-w-2xl">
+            <h2 class="text-4xl font-serif font-bold text-center mb-10">Швидка Заявка на Організацію</h2>
+            
+            <div class="bg-white p-8 rounded-xl shadow-lg border-t-4 border-violet-500">
+                <!-- Progress Bar -->
+                <div class="mb-8">
+                    <div class="flex justify-between mb-1 text-sm font-medium text-violet-700">
+                        <span id="progress-text">Крок 1 з 3: Тип Події</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="progress-bar" class="bg-violet-600 h-2.5 rounded-full transition-all duration-500" style="width: 33.33%"></div>
+                    </div>
+                </div>
+
+                <form id="booking-form" onsubmit="event.preventDefault();">
+                    
+                    <!-- Крок 1: Тип події та Дата -->
+                    <div id="step-1" class="form-step">
+                        <h3 class="text-2xl font-serif font-bold mb-4">1. Основна Інформація</h3>
+                        <div class="mb-4">
+                            <label for="form-event-type" class="block font-medium mb-2">Тип події <span class="text-red-500">*</span></label>
+                            <select id="form-event-type" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                                <option value="">Оберіть...</option>
+                                <option value="wedding">Весілля</option>
+                                <option value="corporate">Корпоратив</option>
+                                <option value="birthday">День Народження</option>
+                                <option value="other">Інше</option>
+                            </select>
+                            <div class="error-message" id="error-form-event-type"></div>
+                        </div>
+                        <div class="mb-6">
+                            <label for="event-date" class="block font-medium mb-2">Бажана Дата Події <span class="text-red-500">*</span></label>
+                            <input type="date" id="event-date" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                            <div class="error-message" id="error-event-date"></div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="button" onclick="nextStep()" class="btn-primary text-white font-bold py-2 px-6 rounded-lg">Далі</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Крок 2: Деталі події -->
+                    <div id="step-2" class="form-step hidden-step">
+                        <h3 class="text-2xl font-serif font-bold mb-4">2. Деталі та Бюджет</h3>
+                        <div class="mb-4">
+                            <label for="form-guests" class="block font-medium mb-2">Орієнтовна Кількість Гостей</label>
+                            <input type="number" id="form-guests" min="1" value="50" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                        </div>
+                        <div class="mb-6">
+                            <label for="form-budget" class="block font-medium mb-2">Орієнтовний Бюджет (грн)</label>
+                            <input type="number" id="form-budget" min="0" placeholder="Наприклад, 100000" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                        </div>
+                        <div class="flex justify-between">
+                            <button type="button" onclick="prevStep()" class="bg-gray-200 text-gray-700 font-bold py-2 px-6 rounded-lg hover:bg-gray-300">Назад</button>
+                            <button type="button" onclick="nextStep()" class="btn-primary text-white font-bold py-2 px-6 rounded-lg">Далі</button>
+                        </div>
+                    </div>
+
+                    <!-- Крок 3: Контакти -->
+                    <div id="step-3" class="form-step hidden-step">
+                        <h3 class="text-2xl font-serif font-bold mb-4">3. Ваші Контакти</h3>
+                        <div class="mb-4">
+                            <label for="form-name" class="block font-medium mb-2">Ваше Ім'я <span class="text-red-500">*</span></label>
+                            <input type="text" id="form-name" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                            <div class="error-message" id="error-form-name"></div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="form-email" class="block font-medium mb-2">Email <span class="text-red-500">*</span></label>
+                            <input type="email" id="form-email" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                            <div class="error-message" id="error-form-email"></div>
+                        </div>
+                        <div class="mb-6">
+                            <label for="form-phone" class="block font-medium mb-2">Телефон</label>
+                            <input type="tel" id="form-phone" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-violet-500 focus:border-violet-500">
+                        </div>
+                        <div class="flex justify-between">
+                            <button type="button" onclick="prevStep()" class="bg-gray-200 text-gray-700 font-bold py-2 px-6 rounded-lg hover:bg-gray-300">Назад</button>
+                            <button type="submit" onclick="submitForm()" class="btn-primary text-white font-bold py-2 px-6 rounded-lg">Надіслати Заявку</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Повідомлення про успіх (Hidden) -->
+                    <div id="success-message" class="hidden text-center p-8 bg-green-100 rounded-lg">
+                        <i data-lucide="check-circle" class="w-10 h-10 text-green-600 mx-auto mb-3"></i>
+                        <p class="text-xl font-semibold text-green-700">Дякуємо! Вашу заявку надіслано.</p>
+                        <p class="mt-2 text-gray-600">Ми зв'яжемося з вами протягом 24 годин для обговорення деталей.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Відгуки клієнтів (Карусель) -->
+    <section id="reviews" class="py-16 lg:py-24">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-serif font-bold text-center mb-10">Що Кажуть Наші Клієнти</h2>
+            
+            <div class="relative max-w-3xl mx-auto">
+                <!-- Карусель -->
+                <div id="reviews-carousel" class="carousel-container flex snap-x overflow-x-hidden rounded-xl shadow-xl bg-white transition duration-300">
+                    <!-- Відгуки будуть додані тут JavaScript'ом -->
+                </div>
+
+                <!-- Кнопки навігації -->
+                <button onclick="scrollCarousel('prev')" class="absolute top-1/2 left-0 -translate-x-full bg-white p-3 rounded-full shadow-lg hover:bg-gray-100 transition duration-300 hidden md:block">
+                    <i data-lucide="chevron-left" class="w-6 h-6 text-violet-700"></i>
+                </button>
+                <button onclick="scrollCarousel('next')" class="absolute top-1/2 right-0 translate-x-full bg-white p-3 rounded-full shadow-lg hover:bg-gray-100 transition duration-300 hidden md:block">
+                    <i data-lucide="chevron-right" class="w-6 h-6 text-violet-700"></i>
+                </button>
+                
+                <!-- Індикатори (Dots) -->
+                <div id="carousel-dots" class="flex justify-center mt-6 space-x-2">
+                    <!-- Точки будуть додані JavaScript'ом -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-10">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
+            <p>&copy; 2025 EventPro. Всі права захищено.</p>
+            <div class="flex space-x-4 mt-4 md:mt-0">
+                <a href="#" class="hover:text-violet-400 transition duration-200"><i data-lucide="facebook" class="w-6 h-6"></i></a>
+                <a href="#" class="hover:text-violet-400 transition duration-200"><i data-lucide="instagram" class="w-6 h-6"></i></a>
+                <a href="#" class="hover:text-violet-400 transition duration-200"><i data-lucide="linkedin" class="w-6 h-6"></i></a>
+            </div>
+        </div>
+    </footer>
+
+
+    <script>
+        // Ініціалізація іконок Lucide
+        lucide.createIcons();
+
+        // ----------------------------------------------------
+        // I. СИМУЛЯЦІЯ ЗАВАНТАЖЕННЯ JSON-ДАНИХ
+        // ----------------------------------------------------
+        
+        // Функція-заглушка для Fetch API
+        async function mockFetch(fileName) {
+            await new Promise(resolve => setTimeout(resolve, 500)); // Затримка 500ms для імітації мережі
+
+            const dataMap = {
+                'portfolio.json': [
+                    { "id": 1, "title": "Весілля Анни та Олега", "type": "wedding", "date": "2024-07-15", "guests": 120, "image": "https://placehold.co/600x400/8B5CF6/FFFFFF?text=Wedding", "gallery": ["https://placehold.co/400x300/8B5CF6/FFFFFF?text=Photo+1", "https://placehold.co/400x300/8B5CF6/FFFFFF?text=Photo+2", "https://placehold.co/400x300/8B5CF6/FFFFFF?text=Photo+3"] },
+                    { "id": 2, "title": "Корпоратив 'IT-Summit'", "type": "corporate", "date": "2024-09-01", "guests": 80, "image": "https://placehold.co/600x400/34D399/FFFFFF?text=Corporate", "gallery": ["https://placehold.co/400x300/34D399/FFFFFF?text=Photo+A", "https://placehold.co/400x300/34D399/FFFFFF?text=Photo+B"] },
+                    { "id": 3, "title": "Ювілейний День Народження", "type": "birthday", "date": "2024-10-20", "guests": 50, "image": "https://placehold.co/600x400/FBBF24/FFFFFF?text=Birthday", "gallery": ["https://placehold.co/400x300/FBBF24/FFFFFF?text=Photo+X", "https://placehold.co/400x300/FBBF24/FFFFFF?text=Photo+Y"] },
+                    { "id": 4, "title": "Літній Корпоратив 'Global'", "type": "corporate", "date": "2024-08-25", "guests": 200, "image": "https://placehold.co/600x400/34D399/FFFFFF?text=Corporate+2", "gallery": ["https://placehold.co/400x300/34D399/FFFFFF?text=Photo+C"] },
+                    { "id": 5, "title": "Весілля на пляжі", "type": "wedding", "date": "2024-06-01", "guests": 150, "image": "https://placehold.co/600x400/8B5CF6/FFFFFF?text=Wedding+2", "gallery": ["https://placehold.co/400x300/8B5CF6/FFFFFF?text=Photo+4"] },
+                ],
+                'services.json': [
+                    { "id": 1, "name": "Організація весілля", "type": "wedding", "basePrice": 50000, "options": [
+                        {"name": "Декор преміум", "price": 25000},
+                        {"name": "Фотограф VIP", "price": 15000},
+                        {"name": "Жива музика", "price": 30000}
+                    ]},
+                    { "id": 2, "name": "Організація корпоративу", "type": "corporate", "basePrice": 30000, "options": [
+                        {"name": "Кейтеринг", "price": 10000},
+                        {"name": "Ведучий", "price": 12000}
+                    ]},
+                    { "id": 3, "name": "Організація дня народження", "type": "birthday", "basePrice": 15000, "options": [
+                        {"name": "Аніматори", "price": 5000},
+                        {"name": "Торт на замовлення", "price": 7000}
+                    ]}
+                ],
+                'reviews.json': [
+                    { "id": 1, "name": "Анна та Олег", "rating": 5, "text": "EventPro створили весілля нашої мрії! Усе було ідеально, від декору до останнього гостя.", "photo": "https://placehold.co/80x80/8B5CF6/FFFFFF?text=A%26O" },
+                    { "id": 2, "name": "Компанія 'TechLine'", "rating": 5, "text": "Корпоратив пройшов на найвищому рівні. Професіоналізм та увага до деталей вражають. Рекомендуємо!", "photo": "https://placehold.co/80x80/34D399/FFFFFF?text=TL" },
+                    { "id": 3, "name": "Олена П.", "rating": 4, "text": "Чудове святкування дня народження. Невеликі зауваження до логістики, але загалом дуже задоволені.", "photo": "https://placehold.co/80x80/FBBF24/FFFFFF?text=ОП" },
+                    { "id": 4, "name": "Іван К.", "rating": 5, "text": "Це було найкраще весілля, на якому я був! Команда EventPro - справжні чарівники.", "photo": "https://placehold.co/80x80/8B5CF6/FFFFFF?text=ІК" }
+                ],
+                'bookedDates.json': ["2024-07-15", "2024-07-20", "2024-07-21", "2024-08-25", "2024-09-01", "2024-10-20"],
+            };
+
+            if (!dataMap[fileName]) {
+                throw new Error(`Mock data for ${fileName} not found.`);
+            }
+
+            return {
+                json: () => Promise.resolve(dataMap[fileName])
+            };
+        }
+
+        // Глобальні змінні для зберігання даних
+        let portfolioData = [];
+        let servicesData = [];
+        let reviewsData = [];
+        let bookedDates = [];
+        let currentMonth = new Date(); // Для календаря
+        let currentStep = 1; // Для багатокрокової форми
+
+        // ----------------------------------------------------
+        // II. ІНІЦІАЛІЗАЦІЯ ДОДАТКУ ТА ЗАВАНТАЖЕННЯ ДАНИХ
+        // ----------------------------------------------------
+
+        async function initApp() {
+            try {
+                // Ініціалізація всіх функціональних блоків
+                const portfolioPromise = loadPortfolio();
+                const servicesPromise = loadServices();
+                const reviewsPromise = loadReviews();
+                const bookedDatesPromise = loadBookedDates();
+
+                await Promise.all([portfolioPromise, servicesPromise, reviewsPromise, bookedDatesPromise]);
+
+                initCalculator();
+                initCalendar();
+                initCarousel();
+                initForm();
+                
+                // Встановлюємо початковий фільтр для портфоліо
+                filterPortfolio('all'); 
+
+            } catch (error) {
+                console.error("Помилка ініціалізації додатку:", error);
+                // Можна відобразити повідомлення про помилку користувачу
+            }
+        }
+
+        async function loadPortfolio() {
+            try {
+                // Симулюємо Fetch API
+                const response = await mockFetch('portfolio.json');
+                portfolioData = await response.json();
+                console.log("Портфоліо завантажено:", portfolioData.length);
+            } catch (error) {
+                console.error("Помилка завантаження портфоліо:", error);
+            }
+        }
+        
+        async function loadServices() {
+            try {
+                const response = await mockFetch('services.json');
+                servicesData = await response.json();
+                console.log("Сервіси завантажено:", servicesData.length);
+            } catch (error) {
+                console.error("Помилка завантаження сервісів:", error);
+            }
+        }
+        
+        async function loadReviews() {
+            try {
+                const response = await mockFetch('reviews.json');
+                reviewsData = await response.json();
+                console.log("Відгуки завантажено:", reviewsData.length);
+            } catch (error) {
+                console.error("Помилка завантаження відгуків:", error);
+            }
+        }
+
+        async function loadBookedDates() {
+            try {
+                const response = await mockFetch('bookedDates.json');
+                bookedDates = await response.json();
+                console.log("Заброньовані дати завантажено:", bookedDates.length);
+            } catch (error) {
+                console.error("Помилка завантаження заброньованих дат:", error);
+            }
+        }
+
+
+        // ----------------------------------------------------
+        // III. ПОРТФОЛІО ТА LIGHTBOX
+        // ----------------------------------------------------
+
+        function renderPortfolio(data) {
+            const container = document.getElementById('portfolio-container');
+            container.innerHTML = ''; // Очищення перед рендерингом
+
+            data.forEach(event => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-lg hover:shadow-xl overflow-hidden cursor-pointer transform hover:scale-[1.02] transition duration-300';
+                card.onclick = () => showLightbox(event);
+                
+                const typeText = {
+                    'wedding': 'Весілля',
+                    'corporate': 'Корпоратив',
+                    'birthday': 'День Народження'
+                }[event.type] || 'Подія';
+
+                card.innerHTML = `
+                    <div class="h-48 overflow-hidden">
+                        <img src="${event.image}" alt="${event.title}" onerror="this.onerror=null; this.src='https://placehold.co/600x400/CCCCCC/333333?text=Image+Missing'" class="w-full h-full object-cover transition duration-500 hover:opacity-90">
+                    </div>
+                    <div class="p-5">
+                        <span class="inline-block bg-violet-100 text-violet-700 text-xs font-semibold px-2 py-1 rounded-full mb-2">${typeText}</span>
+                        <h3 class="text-xl font-serif font-bold mb-1">${event.title}</h3>
+                        <p class="text-sm text-gray-500 flex items-center"><i data-lucide="calendar" class="w-4 h-4 mr-2"></i> ${event.date}</p>
+                        <p class="text-sm text-gray-500 flex items-center mt-1"><i data-lucide="users" class="w-4 h-4 mr-2"></i> ${event.guests} гостей</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            // Переініціалізація іконок Lucide для нових елементів
+            lucide.createIcons(); 
+        }
+
+        function filterPortfolio(type) {
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('bg-violet-700', 'text-white', 'border-violet-700');
+                btn.classList.add('bg-white', 'border-gray-300', 'text-gray-700');
+            });
+
+            const activeButton = document.querySelector(`.filter-btn[data-type="${type}"]`);
+            if (activeButton) {
+                activeButton.classList.add('bg-violet-700', 'text-white', 'border-violet-700');
+                activeButton.classList.remove('bg-white', 'border-gray-300', 'text-gray-700');
+            }
+
+            const filteredData = type === 'all' 
+                ? portfolioData 
+                : portfolioData.filter(event => event.type === type);
+            
+            renderPortfolio(filteredData);
+        }
+
+        function showLightbox(event) {
+            const modal = document.getElementById('lightbox-modal');
+            const title = document.getElementById('lightbox-title');
+            const dateGuests = document.getElementById('lightbox-date-guests');
+            const gallery = document.getElementById('lightbox-gallery');
+
+            title.textContent = event.title;
+            dateGuests.textContent = `Дата: ${event.date} | Гостей: ${event.guests}`;
+            gallery.innerHTML = '';
+            
+            event.gallery.forEach(imgUrl => {
+                const imgContainer = document.createElement('div');
+                imgContainer.className = 'overflow-hidden rounded-lg shadow-md';
+                imgContainer.innerHTML = `<img src="${imgUrl}" alt="Фото події ${event.title}" onerror="this.onerror=null; this.src='https://placehold.co/400x300/CCCCCC/333333?text=Image+Missing'" class="w-full h-auto object-cover">`;
+                gallery.appendChild(imgContainer);
+            });
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+            document.body.style.overflow = 'hidden'; // Заборонити прокрутку фону
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            modal.querySelector('div').classList.remove('scale-100');
+            modal.querySelector('div').classList.add('scale-95');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            document.body.style.overflow = 'auto';
+        }
+
+
+        // ----------------------------------------------------
+        // IV. КАЛЬКУЛЯТОР ВАРТОСТІ
+        // ----------------------------------------------------
+
+        function initCalculator() {
+            const select = document.getElementById('event-type');
+            select.innerHTML = '<option value="">Оберіть тип події</option>'; // Очистка
+            
+            // Додаємо опції типу події
+            servicesData.forEach(service => {
+                const option = document.createElement('option');
+                option.value = service.id;
+                option.textContent = service.name;
+                option.setAttribute('data-base-price', service.basePrice);
+                select.appendChild(option);
+            });
+            
+            // Заповнюємо чекбокси додаткових послуг
+            calculatePrice();
+        }
+
+        function calculatePrice() {
+            const eventId = document.getElementById('event-type').value;
+            const guestCount = parseInt(document.getElementById('guest-count').value) || 0;
+            const optionsContainer = document.getElementById('options-container');
+            const priceDisplay = document.getElementById('total-price');
+            
+            optionsContainer.innerHTML = '';
+            priceDisplay.textContent = '0 грн';
+
+            if (!eventId) {
+                return;
+            }
+
+            const service = servicesData.find(s => s.id == eventId);
+            if (!service) return;
+
+            // Базова вартість + коефіцієнт за гостей
+            let total = service.basePrice;
+            
+            // Коефіцієнт зростання ціни за гостей (наприклад, 1% від базової ціни за кожні 10 гостей понад 50)
+            const guestFactor = Math.max(0, Math.floor((guestCount - 50) / 10));
+            total += guestFactor * (service.basePrice * 0.01);
+            
+            // Додаткові послуги (Динамічне створення/оновлення)
+            service.options.forEach(option => {
+                const checkboxContainer = document.createElement('label');
+                checkboxContainer.className = 'inline-flex items-center p-3 bg-gray-100 rounded-lg cursor-pointer hover:bg-gray-200 transition duration-200';
+                checkboxContainer.innerHTML = `
+                    <input type="checkbox" name="option-${option.name}" value="${option.price}" onchange="calculatePrice()" class="form-checkbox h-5 w-5 text-violet-600 rounded">
+                    <span class="ml-2 text-sm font-medium">${option.name} (+${option.price.toLocaleString('uk-UA')} грн)</span>
+                `;
+                optionsContainer.appendChild(checkboxContainer);
+            });
+
+            // Обчислення з вибраними опціями
+            const selectedOptions = optionsContainer.querySelectorAll('input[type="checkbox"]:checked');
+            selectedOptions.forEach(checkbox => {
+                total += parseInt(checkbox.value);
+            });
+
+            priceDisplay.textContent = `${Math.round(total).toLocaleString('uk-UA')} грн`;
+        }
+
+        // ----------------------------------------------------
+        // V. БАГАТОКРОКОВА ФОРМА
+        // ----------------------------------------------------
+        
+        const formSteps = [
+            { id: 'step-1', progressText: 'Крок 1 з 3: Тип Події', fields: ['form-event-type', 'event-date'] },
+            { id: 'step-2', progressText: 'Крок 2 з 3: Деталі події', fields: ['form-guests', 'form-budget'] },
+            { id: 'step-3', progressText: 'Крок 3 з 3: Ваші Контакти', fields: ['form-name', 'form-email'] }
+        ];
+
+        function initForm() {
+            // Прив'язка обраної дати з календаря до форми
+            document.getElementById('event-date').addEventListener('focus', () => {
+                // Якщо користувач починає вводити дату, то скидаємо виділення календаря
+                const selectedDay = document.querySelector('.calendar-day.selected');
+                if (selectedDay) selectedDay.classList.remove('selected');
+            });
+        }
+
+        function validateStep(stepIndex) {
+            let isValid = true;
+            const step = formSteps[stepIndex];
+
+            step.fields.forEach(fieldId => {
+                const input = document.getElementById(fieldId);
+                const error = document.getElementById(`error-${fieldId}`);
+                if (!input || !input.required) return;
+                
+                let isFieldValid = true;
+
+                if (input.value.trim() === '') {
+                    isFieldValid = false;
+                    error.textContent = 'Це поле є обов\'язковим.';
+                } else if (input.type === 'email' && !input.value.includes('@')) {
+                    isFieldValid = false;
+                    error.textContent = 'Будь ласка, введіть коректний Email.';
+                } else {
+                    error.textContent = '';
+                }
+
+                if (!isFieldValid) {
+                    input.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    input.classList.remove('is-invalid');
+                }
+            });
+
+            return isValid;
+        }
+
+        function updateFormUI() {
+            const formElements = document.querySelectorAll('.form-step');
+            formElements.forEach((el, index) => {
+                el.classList.add('hidden-step');
+                if (index + 1 === currentStep) {
+                    el.classList.remove('hidden-step');
+                }
+            });
+
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+
+            if (currentStep <= formSteps.length) {
+                const progress = (currentStep / formSteps.length) * 100;
+                progressBar.style.width = `${progress}%`;
+                progressText.textContent = formSteps[currentStep - 1].progressText;
+            } else {
+                 // Форма надіслана, прогрес 100%
+            }
+
+            // Переініціалізація іконок Lucide
+            lucide.createIcons();
+        }
+
+        function nextStep() {
+            if (currentStep > formSteps.length) return;
+
+            if (validateStep(currentStep - 1)) {
+                currentStep++;
+                updateFormUI();
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateFormUI();
+            }
+        }
+
+        function submitForm() {
+            if (validateStep(formSteps.length - 1)) {
+                const formData = {
+                    eventType: document.getElementById('form-event-type').value,
+                    eventDate: document.getElementById('event-date').value,
+                    guests: document.getElementById('form-guests').value,
+                    budget: document.getElementById('form-budget').value,
+                    name: document.getElementById('form-name').value,
+                    email: document.getElementById('form-email').value,
+                    phone: document.getElementById('form-phone').value,
+                };
+
+                console.log("Дані форми надіслано:", formData);
+                
+                // Симуляція відправки на сервер...
+
+                // Показати повідомлення про успіх
+                document.getElementById('booking-form').classList.add('hidden-step');
+                document.getElementById('success-message').classList.remove('hidden');
+            }
+        }
+
+
+        // ----------------------------------------------------
+        // VI. КАЛЕНДАР ПОДІЙ
+        // ----------------------------------------------------
+
+        function initCalendar() {
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const monthNames = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
+            
+            const monthDisplay = document.getElementById('current-month');
+            const grid = document.getElementById('calendar-grid');
+            
+            monthDisplay.textContent = `${monthNames[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
+            grid.innerHTML = '';
+            
+            const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+            const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+            const startingDay = firstDayOfMonth.getDay(); // 0 (Нд) - 6 (Сб)
+
+            // Додавання порожніх днів
+            for (let i = 0; i < startingDay; i++) {
+                grid.innerHTML += '<div></div>';
+            }
+
+            // Додавання днів місяця
+            for (let day = 1; day <= daysInMonth; day++) {
+                const fullDate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                const isoDate = fullDate.toISOString().split('T')[0];
+                const isBooked = bookedDates.includes(isoDate);
+                const isWeekend = fullDate.getDay() === 0 || fullDate.getDay() === 6; // 0=Нд, 6=Сб
+                const isPast = fullDate < new Date().setHours(0,0,0,0);
+                
+                const dayEl = document.createElement('div');
+                dayEl.className = `calendar-day p-2 rounded-lg text-center font-medium transition duration-150`;
+                dayEl.textContent = day;
+
+                if (isPast) {
+                    dayEl.classList.add('opacity-50', 'text-gray-400');
+                } else if (isBooked) {
+                    dayEl.classList.add('booked');
+                } else {
+                    dayEl.classList.add('bg-white');
+                    dayEl.onclick = () => selectDate(isoDate, dayEl);
+                }
+
+                if (isWeekend) {
+                    dayEl.classList.add('weekend');
+                }
+                
+                grid.appendChild(dayEl);
+            }
+        }
+
+        function prevMonth() {
+            currentMonth.setMonth(currentMonth.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentMonth.setMonth(currentMonth.getMonth() + 1);
+            renderCalendar();
+        }
+
+        function selectDate(isoDate, dayEl) {
+            // Очистити попереднє виділення
+            document.querySelectorAll('.calendar-day.selected').forEach(el => el.classList.remove('selected'));
+            
+            // Виділити новий день
+            dayEl.classList.add('selected');
+            
+            // Відобразити вибрану дату
+            document.getElementById('selected-date-value').textContent = isoDate;
+            document.getElementById('selected-date-display').classList.remove('hidden');
+
+            // Оновити поле дати в формі (Крок 1)
+            document.getElementById('event-date').value = isoDate;
+        }
+
+        // ----------------------------------------------------
+        // VII. КАРУСЕЛЬ ВІДГУКІВ
+        // ----------------------------------------------------
+
+        let currentReviewIndex = 0;
+        let carouselInterval;
+
+        function initCarousel() {
+            const carousel = document.getElementById('reviews-carousel');
+            const dotsContainer = document.getElementById('carousel-dots');
+            carousel.innerHTML = '';
+            dotsContainer.innerHTML = '';
+
+            reviewsData.forEach((review, index) => {
+                const item = document.createElement('div');
+                item.className = 'carousel-item p-8';
+                item.innerHTML = `
+                    <div class="text-center">
+                        <img src="${review.photo}" alt="Фото ${review.name}" onerror="this.onerror=null; this.src='https://placehold.co/80x80/6B7280/FFFFFF?text=Client'" class="w-20 h-20 rounded-full mx-auto mb-4 object-cover border-4 border-violet-200">
+                        <div class="flex justify-center mb-3">
+                            ${generateStarRating(review.rating)}
+                        </div>
+                        <p class="text-lg italic mb-4">"${review.text}"</p>
+                        <p class="font-bold text-violet-700">${review.name}</p>
+                    </div>
+                `;
+                carousel.appendChild(item);
+
+                const dot = document.createElement('button');
+                dot.className = 'w-3 h-3 rounded-full bg-gray-400 transition-colors duration-300';
+                dot.onclick = () => goToSlide(index);
+                dotsContainer.appendChild(dot);
+            });
+            
+            updateCarouselUI();
+            startAutoScroll();
+            
+            // Зупинка автопрокрутки при наведенні
+            carousel.addEventListener('mouseenter', stopAutoScroll);
+            carousel.addEventListener('mouseleave', startAutoScroll);
+        }
+        
+        function generateStarRating(rating) {
+            let stars = '';
+            const maxRating = 5;
+            for (let i = 1; i <= maxRating; i++) {
+                const color = i <= rating ? 'text-yellow-400' : 'text-gray-300';
+                stars += `<i data-lucide="star" class="w-5 h-5 fill-current ${color}"></i>`;
+            }
+            return `<div class="flex space-x-1">${stars}</div>`;
+        }
+
+        function updateCarouselUI() {
+            const carousel = document.getElementById('reviews-carousel');
+            const dots = document.getElementById('carousel-dots').children;
+            
+            // Переміщення каруселі
+            if (carousel.children.length > 0) {
+                const scrollPosition = currentReviewIndex * carousel.children[0].offsetWidth;
+                carousel.scrollTo({
+                    left: scrollPosition,
+                    behavior: 'smooth'
+                });
+            }
+
+            // Оновлення точок
+            Array.from(dots).forEach((dot, index) => {
+                dot.classList.remove('bg-violet-700');
+                if (index === currentReviewIndex) {
+                    dot.classList.add('bg-violet-700');
+                }
+            });
+            
+            // Переініціалізація іконок Lucide
+            lucide.createIcons();
+        }
+
+        function goToSlide(index) {
+            currentReviewIndex = index;
+            updateCarouselUI();
+            stopAutoScroll();
+            startAutoScroll();
+        }
+
+        function scrollCarousel(direction) {
+            const total = reviewsData.length;
+            if (direction === 'next') {
+                currentReviewIndex = (currentReviewIndex + 1) % total;
+            } else if (direction === 'prev') {
+                currentReviewIndex = (currentReviewIndex - 1 + total) % total;
+            }
+            updateCarouselUI();
+            stopAutoScroll();
+            startAutoScroll();
+        }
+
+        function startAutoScroll() {
+            stopAutoScroll(); // Запобігання дублюванню інтервалів
+            carouselInterval = setInterval(() => {
+                scrollCarousel('next');
+            }, 5000); // Автоперегортання кожні 5 секунд
+        }
+
+        function stopAutoScroll() {
+            clearInterval(carouselInterval);
+        }
+
+    </script>
+</body>
+</html>
